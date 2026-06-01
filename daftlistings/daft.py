@@ -268,7 +268,15 @@ class Daft:
         _payload = self._make_payload()
         r = requests.post(self._ENDPOINT, headers=self._headers, json=_payload)
         r.raise_for_status()
-        body = r.json()
+        try:
+            body = r.json()
+        except ValueError as e:
+            print(f"ERROR: Failed to parse JSON response")
+            print(f"Status Code: {r.status_code}")
+            print(f"Content-Type: {r.headers.get('content-type')}")
+            print(f"Response length: {len(r.text)}")
+            print(f"Response (first 500 chars): {r.text[:500]}")
+            raise
         listings = body["listings"]
         results_count = body["paging"]["totalResults"]
         total_pages = ceil(results_count / self._PAGE_SZ)
@@ -278,7 +286,16 @@ class Daft:
             _payload["paging"]["from"] = page * self._PAGE_SZ
             r = requests.post(self._ENDPOINT, headers=self._headers, json=_payload)
             r.raise_for_status()
-            listings = listings + r.json()["listings"]
+            try:
+                page_data = r.json()
+            except ValueError as e:
+                print(f"ERROR: Failed to parse JSON for page {page}")
+                print(f"Status Code: {r.status_code}")
+                print(f"Content-Type: {r.headers.get('content-type')}")
+                print(f"Response length: {len(r.text)}")
+                print(f"Response (first 500 chars): {r.text[:500]}")
+                raise
+            listings = listings + page_data["listings"]
 
         # expand out grouped listings as individual listings, commercial searches do not give the necessary information to do this
 
